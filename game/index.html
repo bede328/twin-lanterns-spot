@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Night Market</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: #17102b;
+    color: #fff7e6;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+  /* ---------- top HUD bar ---------- */
+  #hud {
+    height: 62px; flex: 0 0 62px;
+    display: flex; align-items: center; gap: 14px;
+    padding: 6px 14px;
+    background: linear-gradient(180deg, #2b1b4d, #1d1238);
+    border-bottom: 3px solid #ffb340;
+  }
+  #brand { line-height: 1.05; min-width: 168px; }
+  #brand .name { font-size: 19px; font-weight: 900; letter-spacing: .5px; color: #ffd97a; }
+  #brand .sub { font-size: 11px; letter-spacing: 2.2px; color: #c9b8ff; font-weight: 700; }
+  .stat {
+    background: rgba(255,255,255,.08);
+    border: 1.5px solid rgba(255,217,122,.45);
+    border-radius: 12px; padding: 4px 12px; text-align: center; line-height: 1.05;
+  }
+  .stat .cap { font-size: 10px; letter-spacing: 1.6px; color: #c9b8ff; font-weight: 800; }
+  .stat .val { font-size: 21px; font-weight: 900; color: #fff7e6; font-variant-numeric: tabular-nums; }
+  #leftPill {
+    margin: 0 auto;
+    background: linear-gradient(180deg, #ffcf5e, #ff9d2e);
+    color: #3a1c00; border-radius: 16px; padding: 5px 22px 7px;
+    text-align: center; line-height: 1;
+    box-shadow: 0 3px 0 #b95f00, 0 6px 14px rgba(0,0,0,.45);
+    border: 2px solid #ffe9b0;
+  }
+  #leftPill .big { font-size: 30px; font-weight: 900; letter-spacing: 1px; }
+  #leftPill .small { font-size: 11px; font-weight: 900; letter-spacing: 2px; }
+  #hearts { font-size: 22px; letter-spacing: 3px; color: #ff5d73; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  #hearts .lost { color: rgba(255,255,255,.22); text-shadow: none; }
+  .hbtn {
+    font: inherit; font-weight: 900; font-size: 15px; cursor: pointer;
+    border-radius: 12px; padding: 9px 14px;
+    border: 2px solid #ffe9b0; color: #3a1c00;
+    background: linear-gradient(180deg, #ffe29a, #ffb340);
+    box-shadow: 0 3px 0 #b95f00;
+  }
+  .hbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b95f00; }
+  .hbtn:disabled { opacity: .45; cursor: default; }
+  .hbtn.ghost {
+    background: rgba(255,255,255,.08); color: #fff7e6;
+    border-color: rgba(255,217,122,.5); box-shadow: none; padding: 9px 11px;
+  }
+  #timerVal.low { color: #ff5d73; }
+  /* ---------- twin panels ---------- */
+  #stage {
+    flex: 1 1 auto; display: flex; gap: 10px;
+    padding: 8px 10px 4px; min-height: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #34215f 0%, #17102b 70%);
+  }
+  .panelWrap {
+    position: relative; flex: 1 1 0; min-width: 0;
+    border-radius: 14px; overflow: hidden;
+    border: 3px solid #4a3480;
+    box-shadow: 0 10px 26px rgba(0,0,0,.5);
+    background: #241547;
+  }
+  .panelWrap.active { border-color: #ffb340; }
+  .panelWrap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .tag {
+    position: absolute; top: 10px; left: 10px; z-index: 3;
+    font-size: 13px; font-weight: 900; letter-spacing: 2.5px;
+    color: #fff7e6; background: rgba(23,12,46,.72);
+    border: 1.5px solid rgba(255,217,122,.8);
+    padding: 4px 11px; border-radius: 999px; pointer-events: none;
+  }
+  .tag.twin { left: auto; right: 10px; }
+  /* ---------- bottom strip ---------- */
+  #foot {
+    flex: 0 0 34px; display: flex; align-items: center; gap: 16px;
+    padding: 0 16px; font-size: 13px; color: #c9b8ff; font-weight: 700;
+  }
+  #dots { display: flex; gap: 7px; margin: 0 auto; }
+  .dot {
+    width: 17px; height: 17px; border-radius: 50%;
+    border: 2.5px solid rgba(255,217,122,.75);
+    background: rgba(255,255,255,.07);
+  }
+  .dot.on { background: radial-gradient(circle at 35% 32%, #fff3c4, #ffb340 70%); border-color: #ffe9b0; }
+  #msg { min-width: 300px; text-align: right; color: #ffd97a; }
+  /* ---------- overlays (translucent: scene stays visible) ---------- */
+  .veil {
+    position: fixed; inset: 0; z-index: 10;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(18, 9, 38, .44);
+  }
+  .veil.show { display: flex; }
+  .card {
+    text-align: center; padding: 30px 46px 34px; border-radius: 22px;
+    background: rgba(36, 20, 74, .88);
+    border: 3px solid #ffb340;
+    box-shadow: 0 18px 50px rgba(0,0,0,.6);
+    max-width: 620px;
+  }
+  .card h1 { font-size: 44px; font-weight: 900; color: #ffd97a; letter-spacing: .5px; }
+  .card h2 { font-size: 17px; letter-spacing: 3px; color: #c9b8ff; margin: 4px 0 14px; }
+  .card p { font-size: 17px; line-height: 1.5; color: #fff7e6; }
+  .card .row { display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  .card .bigbtn {
+    font: inherit; font-size: 19px; font-weight: 900; cursor: pointer;
+    padding: 13px 28px; border-radius: 14px; border: 2px solid #ffe9b0;
+    color: #3a1c00; background: linear-gradient(180deg, #ffe29a, #ffb340);
+    box-shadow: 0 4px 0 #b95f00;
+  }
+  .card .bigbtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b95f00; }
+  .keys { font-size: 13.5px; color: #c9b8ff; margin-top: 16px; line-height: 1.7; }
+  .keys b { color: #ffd97a; background: rgba(255,255,255,.1); border-radius: 5px; padding: 1px 7px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="brand">
+      <div class="name">TWIN LANTERNS</div>
+      <div class="sub" id="levelName">LEVEL 1 · NIGHT MARKET</div>
+    </div>
+    <div class="stat"><div class="cap">FOUND</div><div class="val" id="foundVal">0/9</div></div>
+    <div id="leftPill"><div class="big" id="leftBig">9 LEFT</div><div class="small">DIFFERENCES TO SPOT</div></div>
+    <div class="stat"><div class="cap">TIME</div><div class="val" id="timerVal">2:30</div></div>
+    <div class="stat"><div class="cap">SCORE</div><div class="val" id="scoreVal">0</div></div>
+    <div id="hearts" title="Hearts"></div>
+    <button class="hbtn" id="hintBtn" title="Hint (H)">HINT ×3</button>
+    <button class="hbtn ghost" id="pauseBtn" title="Pause (P)">❚❚</button>
+    <button class="hbtn ghost" id="muteBtn" title="Mute (M)">♪</button>
+  </div>
+
+  <div id="stage">
+    <div class="panelWrap" id="wrapA">
+      <div class="tag">ORIGINAL</div>
+      <canvas id="panelA" width="1000" height="1000"></canvas>
+    </div>
+    <div class="panelWrap" id="wrapB">
+      <div class="tag twin">TWIN</div>
+      <canvas id="panelB" width="1000" height="1000"></canvas>
+    </div>
+  </div>
+
+  <div id="foot">
+    <div>Click either picture where they differ · arrows + Enter work too</div>
+    <div id="dots"></div>
+    <div id="msg">Nine differences are hiding…</div>
+  </div>
+</div>
+
+<div class="veil" id="startVeil">
+  <div class="card">
+    <h1>Twin Lanterns</h1>
+    <h2>SPOT THE NIGHT MARKET</h2>
+    <p>Every scene has a twin — almost. Nine little things changed between the
+       two pictures. Click a difference in <b>either</b> panel to ring it in gold
+       before the lanterns burn down.</p>
+    <div class="row"><button class="bigbtn" id="startBtn">▶&nbsp; Start hunting</button></div>
+    <div class="keys">
+      <b>Click</b> spot &nbsp; <b>H</b> hint &nbsp; <b>Arrows/WASD</b> move ring &nbsp;
+      <b>Enter</b> spot &nbsp; <b>Tab</b> switch panel &nbsp; <b>P</b> pause &nbsp;
+      <b>R</b> restart &nbsp; <b>M</b> mute &nbsp; <b>1–3</b> level
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="endVeil">
+  <div class="card">
+    <h1 id="endTitle">Scene cleared!</h1>
+    <h2 id="endSub">ALL NINE SPOTTED</h2>
+    <p id="endText"></p>
+    <div class="row">
+      <button class="bigbtn" id="nextBtn">Next scene ▶</button>
+      <button class="bigbtn" id="againBtn">↻ Play again</button>
+    </div>
+    <div class="keys"><b>Enter</b> next &nbsp; <b>R</b> restart scene &nbsp; <b>1–3</b> jump to a scene</div>
+  </div>
+</div>
+
+<div class="veil" id="pauseVeil">
+  <div class="card">
+    <h1>Paused</h1>
+    <h2>THE LANTERNS WAIT</h2>
+    <p>Take a breath. The twin is not going anywhere.</p>
+    <div class="row"><button class="bigbtn" id="resumeBtn">▶&nbsp; Keep hunting</button></div>
+  </div>
+</div>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
